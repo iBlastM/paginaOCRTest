@@ -1,62 +1,58 @@
-﻿# Guía de la página de demo del OCR
+# OCR de Programas Sociales: resumen ejecutivo de la demo
 
-## Para qué sirve
+## En una línea
 
-Muestra el módulo de OCR de Programas Sociales tal como lo usaría el revisor: subes un documento, la API lo lee y la página
-presenta el **score**, qué **coincide con el expediente**, los **datos que leyó** y la **corrección sugerida** si hace falta.
-Sirve para enseñar y probar el OCR, no es parte del sistema final.
+Un documento que hoy un revisor abre y lee a mano, el sistema lo lee en segundos y lo entrega **ya comparado contra el expediente**,
+con una calificación de 0 a 100 y la razón. La persona sigue decidiendo: el OCR nunca aprueba por sí solo.
 
-El OCR asiste y las personas deciden: la página nunca "aprueba" nada. Las acciones del revisor («Validar», «Pedir corrección»,
-«Rechazar») son simuladas y solo dejan una línea en «Esta sesión».
 
-## Cómo usarla
 
-1. **Conecta.** Abre «Conexión con la API», pega la clave (está en `ocr-service/.env.vercel.local`) y espera el punto verde
-   «API lista». La clave se queda solo en esa pestaña.
-2. **Escribe el expediente.** Es lo que el sistema ya sabe de la persona. Para documentos del tutor (INE, comprobante,
-   predial) deja marcada la casilla del **titular** y escribe su nombre y CURP.
-3. **Elige el documento.** Selecciona el *tipo*, sube el archivo (PDF, JPG o PNG, hasta 4 MB) o toca uno de los 7 ejemplos de la página.
-4. **Analiza.** Toca «Analizar documento». Una imagen sencilla tarda unos 7 s; un documento escaneado real, entre 10 y 20 s; un PDF de varias páginas, hasta unos 25 s. El primero
-   tras un rato sin uso puede tardar más porque la API despierta.
-5. **Lee el resultado.**
+## Cómo lee el sistema cada documento
 
-| Color | Score | Qué significa |
+| Calificación | Qué significa | Qué hace el revisor |
 |---|---|---|
-| Verde | ≥ al umbral (85) | Coincide con el expediente. El revisor puede usar «Validar score alto». |
-| Ámbar | 65 hasta el umbral | Legible, pero un dato no cuadra o no se pudo verificar. Se revisa a mano. |
-| Rojo | < 65 | Ilegible, de otro tipo o con datos distintos. Normalmente se pide corrección. |
+| **Verde** (85 o más) | Es el documento correcto y sus datos coinciden con el expediente | Valida con un clic |
+| **Ámbar** (65 a 84) | Se lee, pero un dato no cuadra o no se pudo verificar | Lo revisa a mano |
+| **Rojo** (menos de 65) | Ilegible, de otro tipo o con datos de otra persona | Pide una corrección; el sistema sugiere cuál |
 
-Mueve **Umbral del programa** para ver cómo cambia la banda. «Ver petición y respuesta de la API» muestra el JSON exacto.
+El umbral de 85 es configurable por programa.
 
-## Probar con documentos reales de muestra
+## Qué se midió
 
-La carpeta `docsMuestra` (hermana de esta, **no se sube a GitHub**) trae 16 documentos de `docsTest` con nombres neutros.
-Su archivo `casos.md` dice, para cada uno, el tipo que elegir, qué escribir en el expediente y el resultado esperado.
-Casos útiles para enseñar:
+Más de 1,500 documentos reales de prueba, de ocho tipos: INE, CURP, comprobante de domicilio, boleta, kárdex, predial, carta compromiso y recibo de beca.
 
-- **Caso 1 a 3:** constancia de CURP y boleta del alumno → verde.
-- **Caso 4 a 6:** INE y comprobante del tutor, con el titular marcado. El comprobante sale **ámbar** con la regla de 3 meses
-  (ya es viejo) y **verde** si pones vigencia 240.
-- **Banda roja:** usa cualquier documento con el nombre de *otra* persona en el expediente.
-- **Documentos sueltos:** sin expediente, para ver el tipo detectado y los datos leídos.
-
-## Qué se envía y adónde
-
-El archivo y los datos del expediente van por HTTPS a la API de pruebas (`metrix-ocr-test.vercel.app`, servidor en Estados Unidos),
-que los analiza en memoria y no los guarda.
-
-## Si algo falla
-
-| Mensaje | Qué hacer |
+| Pregunta | Resultado |
 |---|---|
-| «No se pudo conectar con la API» | Espera unos segundos y toca «Volver a conectar». Si sigue, revisa la dirección. |
-| «La clave de la API no es correcta» | Toca «Revisar la clave» y pega la vigente. |
-| «El archivo es demasiado grande» | Máximo 4 MB. Las fotos se reducen solas; los PDF no. |
-| El resultado dice «no se alcanza a leer» | La imagen es mala (borrosa, oscura, cortada). Es justo la corrección que se pediría al ciudadano. |
+| ¿Reconoce qué documento es? | Entre 82 % y 100 %. Boleta y carta, 100 %; CURP, 99 %; recibo de beca, 98 %; predial, 96 %; INE, 95 %; comprobante, 92 %; kárdex, 82 % |
+| ¿Lee la CURP? | 99 % en la constancia (casi todas son PDF digitales limpios, el caso fácil), 93 % en la boleta escaneada y 92 % en la INE (encuentra una CURP completa y válida) |
+| ¿Cuántos pasan directo a verde? | 98 % de las constancias de CURP y 92 % de las boletas, cuando el documento es de la persona del expediente |
+| ¿Aprueba por error el documento de otra persona? | **Casi nunca.** En más de 9,000 comparaciones con datos de otra persona hubo un solo caso: una boleta que traía escrita la CURP de la otra persona |
+| ¿Cuánto tarda? | En el servidor de pruebas, de 7 a 20 segundos por documento y hasta unos 22 en un PDF de tres páginas. Es un servidor gratuito y de poca potencia: **no representa producción**. En un equipo propio de 6 núcleos tardó de 2 a 5 segundos por página |
 
-## Límites conocidos
+Dos cifras se leen con cuidado. El reconocimiento del tipo se ajustó con los mismos documentos con los que se midió, así que es optimista. Y la lectura de la INE y de la boleta se midió contra datos que el propio sistema extrajo de otros documentos, no contra una captura manual.
 
-- El comprobante de domicilio de la muestra casi siempre sale vencido: son documentos de años anteriores.
-- La carta compromiso nunca pasa de 84: su nombre y firma son manuscritos y el OCR no los puede verificar.
-- La fecha de emisión y el domicilio se leen bien en la mayoría de los casos, pero no se han medido contra respuestas verificadas.
+## Lo que se decidió en el diseño
 
+- **El documento del tutor se compara contra el tutor.** Una INE o un comprobante casi siempre son del padre o la madre, no del alumno. Si no se captura al titular, el sistema marca "el nombre no coincide", que es lo correcto.
+- **La carta compromiso siempre la revisa una persona.** Su nombre y firma son manuscritos; nunca pasa de 84.
+- **Un PDF puede traer varios documentos.** El sistema busca la INE entre una INE, una CURP y una carta que vengan juntas.
+- **El comprobante de domicilio vale 3 meses.** Los de prueba son de años anteriores, así que en la demo salen vencidos (ámbar).
+
+## Lo que todavía no se puede afirmar
+
+- **Domicilio y fecha de emisión.** La fecha se encuentra en el 97 % de los comprobantes y el domicilio en el 80 % de las INE, pero no se midió si lo leído es correcto.
+- **Volumen real de una apertura masiva.**
+
+El motor elegido tiene licencia libre. Se evaluaron otros tres y se descartaron por restricciones comerciales en su licencia o por requerir tarjetas gráficas, que no caben en el entorno de producción previsto.
+
+## Ver la demo en 5 minutos
+
+La clave te la comparte el equipo técnico. Abre «Conexión con la API», pégala y espera el punto verde. Analiza un ejemplo antes de presentar, porque el primer análisis tras un rato sin uso tarda más.
+
+1. **Comprobante vigente del tutor.** Verde: todo coincide.
+2. **Comprobante contra el alumno.** Rojo: mismo documento, otra persona.
+3. **INE borrosa.** Rojo, con la corrección que se le pediría al ciudadano.
+4. **PDF con INE, CURP y carta.** Verde: encontró la INE en la página 2.
+5. **Comprobante vencido.** Ámbar (78). Baja el umbral del programa a 70: pasa a verde y se habilita «Validar score alto».
+
+Las acciones del revisor son simuladas. Los archivos viajan por HTTPS a la API de pruebas y se analizan en memoria, sin guardarse.

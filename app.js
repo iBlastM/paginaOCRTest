@@ -38,13 +38,13 @@
 
   // Casos de ejemplo (documentos SINTETICOS servidos por la propia API). Cada uno fija tipo, titular y regla.
   const EJEMPLOS = [
-    { id: "cfe",     titulo: "Comprobante vigente del tutor", archivo: "comprobante_cfe.png",   tipo: "CD",  titular: true,  nota: "A nombre del tutor, emitido hace poco." },
-    { id: "ine",     titulo: "INE del tutor",                 archivo: "ine.png",               tipo: "INE", titular: true,  nota: "Credencial vigente hasta 2034." },
-    { id: "paquete", titulo: "PDF con INE + CURP + carta",    archivo: "paquete_ine_curp_carta.pdf", tipo: "INE", titular: true, nota: "Tres documentos en un solo PDF: el servicio encuentra la INE." },
-    { id: "vencido", titulo: "Comprobante vencido",           archivo: "comprobante_vencido.png", tipo: "CD", titular: true,  nota: "Emitido en febrero de 2024." },
-    { id: "alumno",  titulo: "Comprobante contra el alumno",  archivo: "comprobante_cfe.png",   tipo: "CD",  titular: false, nota: "Sin titular: se compara contra el alumno y no coincide." },
-    { id: "borrosa", titulo: "INE borrosa",                   archivo: "ine_borrosa.png",       tipo: "INE", titular: true,  nota: "Para ver la corrección dirigida." },
-    { id: "equivocado", titulo: "Documento equivocado",       archivo: "recibo_beca.png",       tipo: "INE", titular: true,  nota: "Se pide una INE y se sube un recibo de beca." },
+    { id: "cfe",     titulo: "Comprobante vigente del tutor", archivo: "comprobante_cfe.png",   vista: ["ejemplos/comprobante_cfe.png"],   tipo: "CD",  titular: true,  nota: "A nombre del tutor, emitido hace poco." },
+    { id: "ine",     titulo: "INE del tutor",                 archivo: "ine.png",               vista: ["ejemplos/ine.png"],               tipo: "INE", titular: true,  nota: "Credencial vigente hasta 2034." },
+    { id: "paquete", titulo: "PDF con INE + CURP + carta",    archivo: "paquete_ine_curp_carta.pdf", vista: ["ejemplos/paquete_ine_curp_carta_p1.jpg", "ejemplos/paquete_ine_curp_carta_p2.jpg", "ejemplos/paquete_ine_curp_carta_p3.jpg"], paginas: ["Carta compromiso", "INE", "Constancia de CURP"], tipo: "INE", titular: true, nota: "Tres documentos en un solo PDF: el servicio encuentra la INE." },
+    { id: "vencido", titulo: "Comprobante vencido",           archivo: "comprobante_vencido.png", vista: ["ejemplos/comprobante_vencido.png"], tipo: "CD", titular: true,  nota: "Emitido en febrero de 2024." },
+    { id: "alumno",  titulo: "Comprobante contra el alumno",  archivo: "comprobante_cfe.png",   vista: ["ejemplos/comprobante_cfe.png"],   tipo: "CD",  titular: false, nota: "Sin titular: se compara contra el alumno y no coincide." },
+    { id: "borrosa", titulo: "INE borrosa",                   archivo: "ine_borrosa.png",       vista: ["ejemplos/ine_borrosa.png"],       tipo: "INE", titular: true,  nota: "Para ver la corrección dirigida." },
+    { id: "equivocado", titulo: "Documento equivocado",       archivo: "recibo_beca.png",       vista: ["ejemplos/recibo_beca.png"],       tipo: "INE", titular: true,  nota: "Se pide una INE y se sube un recibo de beca." },
   ];
   const PERSONAS = {
     alumno:  { nombre: "SOFIA PEREZ RUIZ",  curp: "PERS130415MQTRZF05", domicilio: "HIDALGO 214, EL PUEBLITO" },
@@ -175,8 +175,9 @@
     const f = $("#drop-file"); f.hidden = false;
     $(".file-name", f).textContent = name;
     $(".file-meta", f).textContent = sizeText;
-    const img = $(".file-thumb", f);
-    img.hidden = isPdf || !url; img.src = !isPdf && url ? url : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+    const img = $(".file-thumb", f), tieneVista = !isPdf && !!url;
+    img.hidden = !tieneVista; img.src = tieneVista ? url : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+    $("#ver-actual").hidden = !tieneVista;
     $(".file-pdf", f).hidden = !isPdf;
     $(".file-tag", f).textContent = tag || "";
     $(".file-tag", f).hidden = !tag;
@@ -226,7 +227,12 @@
         el("span", { className: "ejemplo-titulo" }, ex.titulo),
         el("span", { className: "ejemplo-nota" }, ex.nota));
       b.addEventListener("click", () => pickSample(ex));
-      ul.append(el("li", {}, b));
+      const ver = el("button", { type: "button", className: "ejemplo-ver", id: "ver-" + ex.id });
+      ver.setAttribute("aria-label", "Ver en grande: " + ex.titulo);
+      ver.title = "Ver en grande";
+      ver.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></svg>';
+      ver.addEventListener("click", () => abrirVisor(itemsEjemplos(), EJEMPLOS.indexOf(ex), ver));
+      ul.append(el("li", { className: "ejemplo-item" }, b, ver));
     }
   }
   function markSample() { $$(".ejemplo").forEach((b) => b.setAttribute("aria-pressed", String(!!state.sample && b.id === "ex-" + state.sample.id))); }
@@ -234,10 +240,9 @@
     clearPreview(); fileInput.value = ""; state.file = null; state.sample = ex; markSample(); clearResult();
     tipoSel.value = ex.tipo; refreshTipo();
     $("#usar-titular").checked = ex.titular; $("#titular-campos").hidden = !ex.titular;
-    const url = `${apiBase()}/samples/${ex.archivo}`;
-    const pdf = /\.pdf$/i.test(ex.archivo);
-    state.previewURL = url;
-    showFile(ex.archivo, "Documento de ejemplo (ficticio)", url, pdf, "Ejemplo");
+    // la vista previa sale de las imagenes que viajan con la pagina (no de la API): carga al instante y tambien muestra el PDF
+    state.previewURL = ex.vista[0];
+    showFile(ex.archivo, ex.vista.length > 1 ? `Documento de ejemplo · ${ex.vista.length} páginas` : "Documento de ejemplo (ficticio)", ex.vista[0], false, "Ejemplo");
     updateRunState();
     $("#analizar").focus({ preventScroll: true });
   }
@@ -479,6 +484,81 @@
         el("span", { className: "bit-score", dataset: { band: h.band } }, String(h.score)), h.accion ? el("span", { className: "bit-acc" }, h.accion) : null));
     }
   }
+
+  /* ------------------------------------------------------------------ visor en grande (modal) */
+  const visor = $("#visor"), vImg = $("#visor-img"), vStage = $("#visor-stage"), vEstado = $("#visor-estado");
+  const V = { items: [], i: 0, p: 0, zoom: false, opener: null, token: 0 };
+
+  function itemsEjemplos() {
+    return EJEMPLOS.map((ex) => ({ ex, titulo: ex.titulo, nota: ex.nota, paginas: ex.vista, etiquetas: ex.paginas || null }));
+  }
+  function abrirVisor(items, i = 0, opener = null) {
+    V.items = items; V.i = i; V.p = 0; V.zoom = false; V.opener = opener;
+    mostrarVisor();
+    if (!visor.open) visor.showModal();
+    $("#visor-lienzo").scrollTo(0, 0);
+  }
+  function mostrarVisor() {
+    const it = V.items[V.i], n = it.paginas.length, multi = V.items.length > 1;
+    $("#visor-titulo").textContent = it.titulo;
+    $("#visor-nota").textContent = it.nota || "";
+    $("#visor-cuenta").textContent = multi ? `${V.i + 1} de ${V.items.length}` : "";
+    $("#visor-prev").hidden = $("#visor-next").hidden = !multi;
+    $("#visor-usar").hidden = !it.ex;
+    // zoom: siempre empieza ajustado a la pantalla
+    vStage.dataset.zoom = V.zoom ? "real" : "ajustar";
+    $("#visor-zoom").setAttribute("aria-pressed", String(V.zoom));
+    $("#visor-zoom").textContent = V.zoom ? "Ajustar a pantalla" : "Tamaño real";
+    // tira de paginas
+    const tira = $("#visor-paginas"); tira.replaceChildren(); tira.hidden = n < 2;
+    if (n > 1) it.paginas.forEach((_, k) => {
+      const b = el("button", { type: "button", className: "visor-pag", textContent: it.etiquetas ? `${k + 1} · ${it.etiquetas[k]}` : `Página ${k + 1}` });
+      b.setAttribute("aria-pressed", String(k === V.p));
+      b.addEventListener("click", () => { V.p = k; cargarImagen(); marcarPaginas(); });
+      tira.append(b);
+    });
+    cargarImagen();
+    // precarga los vecinos para que las flechas respondan al instante
+    if (multi) for (const d of [-1, 1]) { const o = V.items[(V.i + d + V.items.length) % V.items.length]; if (o.paginas[0]) new Image().src = o.paginas[0]; }
+  }
+  function marcarPaginas() { $$(".visor-pag").forEach((b, k) => b.setAttribute("aria-pressed", String(k === V.p))); }
+  function cargarImagen() {
+    const it = V.items[V.i], url = it.paginas[V.p], token = ++V.token;
+    vEstado.hidden = false; vEstado.dataset.kind = "carga"; vEstado.replaceChildren(el("span", { className: "spinner", ariaHidden: "true" }), "Cargando…");
+    vImg.style.visibility = "hidden";
+    vImg.alt = it.etiquetas ? `${it.titulo}, página ${V.p + 1}: ${it.etiquetas[V.p]}` : it.titulo;
+    vImg.onload = () => { if (token !== V.token) return; vEstado.hidden = true; vImg.style.visibility = "visible"; };
+    vImg.onerror = () => {
+      if (token !== V.token) return;
+      vEstado.dataset.kind = "error";
+      const reintentar = el("button", { type: "button", className: "btn btn-ghost" }, "Reintentar");
+      reintentar.addEventListener("click", cargarImagen);
+      vEstado.replaceChildren(el("p", {}, "No se pudo cargar la imagen."), el("p", { className: "visor-estado-d" }, "Si publicaste la página en GitHub, comprueba que subiste también la carpeta «ejemplos»."), reintentar);
+    };
+    vImg.src = url;
+  }
+  function pasarDocumento(d) { V.i = (V.i + d + V.items.length) % V.items.length; V.p = 0; V.zoom = false; mostrarVisor(); $("#visor-lienzo").scrollTo(0, 0); }
+  function alternarZoom() { V.zoom = !V.zoom; vStage.dataset.zoom = V.zoom ? "real" : "ajustar"; $("#visor-zoom").setAttribute("aria-pressed", String(V.zoom)); $("#visor-zoom").textContent = V.zoom ? "Ajustar a pantalla" : "Tamaño real"; $("#visor-lienzo").scrollTo(0, 0); }
+
+  $("#visor-cerrar").addEventListener("click", () => visor.close());
+  $("#visor-prev").addEventListener("click", () => pasarDocumento(-1));
+  $("#visor-next").addEventListener("click", () => pasarDocumento(1));
+  $("#visor-zoom").addEventListener("click", alternarZoom);
+  vImg.addEventListener("click", alternarZoom);
+  $("#visor-usar").addEventListener("click", () => { const ex = V.items[V.i].ex; visor.close(); if (ex) pickSample(ex); });
+  // clic fuera del contenido (sobre el fondo) cierra
+  visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); });
+  visor.addEventListener("keydown", (e) => {
+    if (V.items.length < 2 || e.target.closest("button") && e.key === " ") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); pasarDocumento(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); pasarDocumento(-1); }
+  });
+  visor.addEventListener("close", () => { vImg.removeAttribute("src"); V.token++; V.opener?.focus?.({ preventScroll: true }); });
+  // la miniatura del archivo cargado abre el visor con ese documento (ejemplo o imagen subida)
+  $("#ver-actual").addEventListener("click", (e) => {
+    if (state.sample) { abrirVisor(itemsEjemplos(), EJEMPLOS.indexOf(state.sample), e.currentTarget); }
+    else if (state.file && state.previewURL) { abrirVisor([{ titulo: state.file.name, nota: "Archivo que subiste", paginas: [state.previewURL] }], 0, e.currentTarget); }
+  });
 
   /* ------------------------------------------------------------------ avisos */
   let toastT;

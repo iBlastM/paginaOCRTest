@@ -117,7 +117,10 @@
               <p class="drop-hint">PDF, JPG o PNG · hasta 4 MB</p>
             </div>
             <div id="drop-file" class="drop-file" hidden>
-              <img class="file-thumb" alt="Vista previa del documento" width="72" height="72" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" hidden>
+              <button type="button" class="file-thumb-btn" id="ver-actual" aria-label="Ver el documento en grande" hidden>
+                <img class="file-thumb" alt="" width="72" height="72" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" hidden>
+                <span class="file-thumb-lupa" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></svg></span>
+              </button>
               <div class="file-pdf" hidden aria-hidden="true">PDF</div>
               <div class="file-info">
                 <p class="file-name"></p>
@@ -228,6 +231,42 @@
   <footer class="pie">
     <p>Demostración del módulo de OCR de Programas Sociales. El OCR asiste y las personas deciden.</p>
   </footer>
+
+  <dialog class="visor" id="visor" aria-labelledby="visor-titulo">
+    <div class="visor-in">
+      <header class="visor-head">
+        <div class="visor-titulos">
+          <h2 id="visor-titulo"></h2>
+          <p id="visor-nota"></p>
+        </div>
+        <span class="visor-cuenta" id="visor-cuenta" aria-live="polite"></span>
+        <button type="button" class="icon-btn" id="visor-cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="visor-stage" id="visor-stage" data-zoom="ajustar">
+        <button type="button" class="visor-nav visor-prev" id="visor-prev" aria-label="Documento anterior">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <div class="visor-lienzo" id="visor-lienzo" tabindex="0" aria-label="Documento en grande, con desplazamiento">
+          <img id="visor-img" alt="" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        </div>
+        <button type="button" class="visor-nav visor-next" id="visor-next" aria-label="Documento siguiente">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+        <div class="visor-estado" id="visor-estado" hidden role="status"></div>
+      </div>
+
+      <footer class="visor-pie">
+        <div class="visor-paginas" id="visor-paginas" role="group" aria-label="Páginas del documento" hidden></div>
+        <div class="visor-acciones">
+          <button type="button" class="btn btn-ghost" id="visor-zoom" aria-pressed="false">Tamaño real</button>
+          <button type="button" class="btn btn-primary" id="visor-usar">Usar este documento</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
   <script src="app.js" defer></script>
